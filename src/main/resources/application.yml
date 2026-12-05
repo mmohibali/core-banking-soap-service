@@ -1,0 +1,11 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: core-banking-soap-service
+
+logging:
+  level:
+    dev.mmohibali.corebanking: INFO
+    org.springframework.ws: INFO
