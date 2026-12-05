@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<con:soapui-project id="ee936528-041d-4dbe-8494-f330124c999b" activeEnvironment="Default" name="CoreBankingSOAP" soapui-version="5.10.1" xmlns:con="http://eviware.com/soapui/config"><con:settings/><con:interface xsi:type="con:WsdlInterface" id="91fb99dd-094c-42dd-bdfb-03b3bda48c56" wsaVersion="NONE" name="CoreBankingPortSoap11" type="wsdl" bindingName="{http://mmohibali.dev/soa/corebanking/v1}CoreBankingPortSoap11" soapVersion="1_1" anonymous="optional" definition="http://localhost:8081/ws/core-banking.wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:settings/><con:definitionCache type="TEXT" rootPart="http://localhost:8081/ws/core-banking.wsdl"><con:part><con:url>http://localhost:8081/ws/core-banking.wsdl</con:url><con:content><![CDATA[<wsdl:definitions targetNamespace="http://mmohibali.dev/soa/corebanking/v1" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:sch="http://mmohibali.dev/soa/corebanking/v1" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://mmohibali.dev/soa/corebanking/v1">
+  <wsdl:types>
+    <xs:schema elementFormDefault="qualified" targetNamespace="http://mmohibali.dev/soa/corebanking/v1" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <!--=========================================================-->
+      <!--1. REUSABLE ENTERPRISE SIMPLE TYPES (STRICT VALIDATION)-->
+      <!--=========================================================-->
+      <xs:simpleType name="IbanType">
+        <xs:annotation>
+          <xs:documentation>Standard IBAN format (e.g., PK36SCBL0000001123456702)</xs:documentation>
+        </xs:annotation>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="UuidType">
+        <xs:restriction base="xs:string">
+          <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="PositiveAmountType">
+        <xs:restriction base="xs:decimal">
+          <xs:minExclusive value="0.00"/>
+          <xs:totalDigits value="15"/>
+          <xs:fractionDigits value="2"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="CurrencyCodeType">
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="PKR"/>
+          <xs:enumeration value="USD"/>
+          <xs:enumeration value="EUR"/>
+          <xs:enumeration value="GBP"/>
+          <xs:enumeration value="AED"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="TransferStatusType">
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="COMPLETED"/>
+          <xs:enumeration value="PENDING_REVIEW"/>
+          <xs:enumeration value="REJECTED"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="AccountStatusType">
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="ACTIVE"/>
+          <xs:enumeration value="FROZEN"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="TransactionDirectionType">
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="DEBIT"/>
+          <xs:enumeration value="CREDIT"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <!--=========================================================-->
+      <!--2. CUSTOM SOAP HEADER (DISTRIBUTED TRACING)-->
+      <!--=========================================================-->
+      <xs:element name="RequestMetadataHeader">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="correlationId" type="tns:UuidType"/>
+            <xs:element name="channelId" type="xs:string"/>
+            <xs:element minOccurs="0" name="clientTimestamp" type="xs:dateTime"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <!--=========================================================-->
+      <!--3. OPERATION 1: EXECUTE FUNDS TRANSFER-->
+      <!--=========================================================-->
+      <xs:element name="ExecuteTransferRequest">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="idempotencyKey" type="tns:UuidType"/>
+            <xs:element name="sourceIban" type="tns:IbanType"/>
+            <xs:element name="destinationIban" type="tns:IbanType"/>
+            <xs:element name="amount" type="tns:PositiveAmountType"/>
+            <xs:element name="currency" type="tns:CurrencyCodeType"/>
+            <xs:element minOccurs="0" name="referenceNote">
+              <xs:simpleType>
+                <xs:restriction base="xs:string">
+                  <xs:maxLength value="140"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="ExecuteTransferResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="transactionId" type="xs:string"/>
+            <xs:element name="status" type="tns:TransferStatusType"/>
+            <xs:element name="sourceNewBalance" type="xs:decimal"/>
+            <xs:element name="currency" type="tns:CurrencyCodeType"/>
+            <xs:element name="processedAt" type="xs:dateTime"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <!--=========================================================-->
+      <!--4. OPERATION 2: GET ACCOUNT STATEMENT-->
+      <!--=========================================================-->
+      <xs:element name="GetAccountStatementRequest">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="iban" type="tns:IbanType"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:complexType name="TransactionRecord">
+        <xs:sequence>
+          <xs:element name="transactionId" type="xs:string"/>
+          <xs:element name="timestamp" type="xs:dateTime"/>
+          <xs:element name="direction" type="tns:TransactionDirectionType"/>
+          <xs:element name="counterpartyIban" type="tns:IbanType"/>
+          <xs:element name="amount" type="xs:decimal"/>
+          <xs:element minOccurs="0" name="referenceNote" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:element name="GetAccountStatementResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="iban" type="tns:IbanType"/>
+            <xs:element name="accountHolderName" type="xs:string"/>
+            <xs:element name="currency" type="tns:CurrencyCodeType"/>
+            <xs:element name="currentBalance" type="xs:decimal"/>
+            <xs:element name="accountStatus" type="tns:AccountStatusType"/>
+            <xs:element maxOccurs="unbounded" minOccurs="0" name="transactions" type="tns:TransactionRecord"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <!--=========================================================-->
+      <!--5. STRUCTURED SOAP FAULT DETAIL-->
+      <!--=========================================================-->
+      <xs:element name="BankingServiceFault">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="errorCode" type="xs:string"/>
+            <xs:element name="errorMessage" type="xs:string"/>
+            <xs:element minOccurs="0" name="correlationId" type="xs:string"/>
+            <xs:element name="timestamp" type="xs:dateTime"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="ExecuteTransferResponse">
+    <wsdl:part element="tns:ExecuteTransferResponse" name="ExecuteTransferResponse"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="BankingServiceFault">
+    <wsdl:part element="tns:BankingServiceFault" name="BankingServiceFault"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="GetAccountStatementResponse">
+    <wsdl:part element="tns:GetAccountStatementResponse" name="GetAccountStatementResponse"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ExecuteTransferRequest">
+    <wsdl:part element="tns:ExecuteTransferRequest" name="ExecuteTransferRequest"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="GetAccountStatementRequest">
+    <wsdl:part element="tns:GetAccountStatementRequest" name="GetAccountStatementRequest"></wsdl:part>
+  </wsdl:message>
+  <wsdl:portType name="CoreBankingPort">
+    <wsdl:operation name="ExecuteTransfer">
+      <wsdl:input message="tns:ExecuteTransferRequest" name="ExecuteTransferRequest"></wsdl:input>
+      <wsdl:output message="tns:ExecuteTransferResponse" name="ExecuteTransferResponse"></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="BankingService">
+      <wsdl:fault message="tns:BankingServiceFault" name="BankingServiceFault"></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="GetAccountStatement">
+      <wsdl:input message="tns:GetAccountStatementRequest" name="GetAccountStatementRequest"></wsdl:input>
+      <wsdl:output message="tns:GetAccountStatementResponse" name="GetAccountStatementResponse"></wsdl:output>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="CoreBankingPortSoap11" type="tns:CoreBankingPort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="ExecuteTransfer">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="ExecuteTransferRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ExecuteTransferResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="BankingService">
+      <soap:operation soapAction=""/>
+      <wsdl:fault name="BankingServiceFault">
+        <soap:fault name="BankingServiceFault" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="GetAccountStatement">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="GetAccountStatementRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="GetAccountStatementResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="CoreBankingPortService">
+    <wsdl:port binding="tns:CoreBankingPortSoap11" name="CoreBankingPortSoap11">
+      <soap:address location="http://localhost:8081/ws"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>]]></con:content><con:type>http://schemas.xmlsoap.org/wsdl/</con:type></con:part></con:definitionCache><con:endpoints><con:endpoint>http://DESKTOP-K00CTV4:8088/mockCoreBankingPortSoap11</con:endpoint><con:endpoint>http://localhost:8081/ws</con:endpoint></con:endpoints><con:operation id="2694b774-9d59-4543-8d33-f8b60bde0196" isOneWay="false" action="" name="BankingService" bindingOperationName="BankingService" inputName="" anonymous="optional" type="Request-Response"><con:settings/><con:call id="85324846-3e94-4149-a804-dea6acaf01fc" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8081/ws</con:endpoint><con:request>&lt;soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">\r
+   &lt;soapenv:Body/>\r
+&lt;/soapenv:Envelope></con:request><con:wsaConfig mustUnderstand="NONE" version="200508"/></con:call></con:operation><con:operation id="1fbafa74-56bc-43dc-b54f-03888942bf83" isOneWay="false" action="" name="ExecuteTransfer" bindingOperationName="ExecuteTransfer" type="Request-Response" outputName="ExecuteTransferResponse" inputName="ExecuteTransferRequest" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="2177dda9-88c0-4082-a268-73d51326dd88" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8081/ws</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:v1="http://mmohibali.dev/soa/corebanking/v1">\r
+   <soapenv:Header/>\r
+   <soapenv:Body>\r
+      <v1:ExecuteTransferRequest>\r
+         <v1:idempotencyKey>?</v1:idempotencyKey>\r
+         <v1:sourceIban>?</v1:sourceIban>\r
+         <v1:destinationIban>?</v1:destinationIban>\r
+         <v1:amount>?</v1:amount>\r
+         <v1:currency>?</v1:currency>\r
+         <!--Optional:-->\r
+         <v1:referenceNote>?</v1:referenceNote>\r
+      </v1:ExecuteTransferRequest>\r
+   </soapenv:Body>\r
+</soapenv:Envelope>]]></con:request><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://mmohibali.dev/soa/corebanking/v1/CoreBankingPort/ExecuteTransferRequest"/></con:call></con:operation><con:operation id="ef6581d2-c4fc-406b-b58a-4a63582d6bad" isOneWay="false" action="" name="GetAccountStatement" bindingOperationName="GetAccountStatement" type="Request-Response" outputName="GetAccountStatementResponse" inputName="GetAccountStatementRequest" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="6faab35a-53a8-46a9-9c3c-ca0607cc8f66" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8081/ws</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:v1="http://mmohibali.dev/soa/corebanking/v1">\r
+   <soapenv:Header/>\r
+   <soapenv:Body>\r
+      <v1:GetAccountStatementRequest>\r
+         <v1:iban>?</v1:iban>\r
+      </v1:GetAccountStatementRequest>\r
+   </soapenv:Body>\r
+</soapenv:Envelope>]]></con:request><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://mmohibali.dev/soa/corebanking/v1/CoreBankingPort/GetAccountStatementRequest"/></con:call></con:operation></con:interface><con:testSuite id="eaa3bd74-2477-4757-8e63-a2e661e66818" name="CoreBankingPortSoap11 TestSuite"><con:settings/><con:runType>SEQUENTIAL</con:runType><con:testCase id="31e1174e-1689-474a-9dcb-4f9fb417e8ce" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="ExecuteTransfer TestCase" searchProperties="true"><con:settings/><con:testStep type="request" id="ae5020f1-df9b-4c2e-92ff-f571ceef58ef" name="ExecuteTransfer"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>CoreBankingPortSoap11</con:interface><con:operation>ExecuteTransfer</con:operation><con:request name="ExecuteTransfer" id="96377d16-d484-4c8d-ae60-1d7a5bd357e6"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8081/ws</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:cb="http://mmohibali.dev/soa/corebanking/v1">
+   <soapenv:Header>
+      <cb:RequestMetadataHeader>
+         <cb:correlationId>11111111-2222-3333-4444-555555555555</cb:correlationId>
+         <cb:channelId>SOAPUI-TEST</cb:channelId>
+      </cb:RequestMetadataHeader>
+   </soapenv:Header>
+   <soapenv:Body>
+      <cb:ExecuteTransferRequest>
+         <cb:idempotencyKey>aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee</cb:idempotencyKey>
+         <cb:sourceIban>PK36SCBL0000001123456702</cb:sourceIban>
+         <cb:destinationIban>PK42HABB0000009988776601</cb:destinationIban>
+         <cb:amount>5000.00</cb:amount>
+         <cb:currency>PKR</cb:currency>
+         <cb:referenceNote>SoapUI Smoke Test</cb:referenceNote>
+      </cb:ExecuteTransferRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Fault Assertion" id="7c53b2b3-bbd4-48f1-ad2d-2d5f31c78bbc" name="Not SOAP Fault"/><con:assertion type="Schema Compliance" id="72c614e3-63ae-4591-a5fa-56294d565e64" name="Schema Compliance"><con:configuration><definition/></con:configuration></con:assertion><con:assertion type="XPath Match" id="62a8a7dc-9c20-42c3-9926-b897dabacc5d" name="XPath Match"><con:configuration><path>declare namespace cb='http://mmohibali.dev/soa/corebanking/v1';
+//cb:status</path><content>COMPLETED</content><allowWildcards>false</allowWildcards><ignoreNamspaceDifferences>false</ignoreNamspaceDifferences><ignoreComments>false</ignoreComments></con:configuration></con:assertion><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig action="http://mmohibali.dev/soa/corebanking/v1/CoreBankingPort/ExecuteTransferRequest" mustUnderstand="NONE" version="200508"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="6ca78419-2915-4aba-80ad-1f21ec49f350" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="GetAccountStatement TestCase" searchProperties="true"><con:settings/><con:testStep type="request" id="97baaafb-2560-41f8-a660-cb6668f5b43d" name="GetAccountStatement"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>CoreBankingPortSoap11</con:interface><con:operation>GetAccountStatement</con:operation><con:request name="GetAccountStatement" id="dee2af4f-4051-4385-b2d4-05774cd31d17"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8081/ws</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:cb="http://mmohibali.dev/soa/corebanking/v1">
+   <soapenv:Header>
+      <cb:RequestMetadataHeader>
+         <cb:correlationId>22222222-3333-4444-5555-666666666666</cb:correlationId>
+         <cb:channelId>SOAPUI-TEST</cb:channelId>
+      </cb:RequestMetadataHeader>
+   </soapenv:Header>
+   <soapenv:Body>
+      <cb:GetAccountStatementRequest>
+         <cb:iban>PK36SCBL0000001123456702</cb:iban>
+      </cb:GetAccountStatementRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="XPath Match" id="1c952041-012b-4090-95be-bd3a51bfa507" name="XPath Match"><con:configuration><path>declare namespace cb='http://mmohibali.dev/soa/corebanking/v1';
+//cb:accountStatus</path><content>ACTIVE</content><allowWildcards>false</allowWildcards><ignoreNamspaceDifferences>false</ignoreNamspaceDifferences><ignoreComments>false</ignoreComments></con:configuration></con:assertion><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig action="http://mmohibali.dev/soa/corebanking/v1/CoreBankingPort/GetAccountStatementRequest" mustUnderstand="NONE" version="200508"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="09f79799-ccb6-41e6-97cc-8bc0b7c2f335" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="ExecuteTransfer_InsufficientFunds_Fault" searchProperties="true"><con:settings/><con:testStep type="request" name="OverdraftTransfer" id="36dbcbef-952a-43d3-954e-850b419b2daa"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>CoreBankingPortSoap11</con:interface><con:operation>ExecuteTransfer</con:operation><con:request name="OverdraftTransfer" id="dc66a5c5-2845-419b-9cf7-fa5d0b519ecc"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8081/ws</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:cb="http://mmohibali.dev/soa/corebanking/v1">
+   <soapenv:Header>
+      <cb:RequestMetadataHeader>
+         <cb:correlationId>99999999-8888-7777-6666-555555555555</cb:correlationId>
+         <cb:channelId>SOAPUI-NEGATIVE-TEST</cb:channelId>
+      </cb:RequestMetadataHeader>
+   </soapenv:Header>
+   <soapenv:Body>
+      <cb:ExecuteTransferRequest>
+         <cb:idempotencyKey>bbbbbbbb-cccc-dddd-eeee-ffffffffffff</cb:idempotencyKey>
+         <cb:sourceIban>PK36SCBL0000001123456702</cb:sourceIban>
+         <cb:destinationIban>PK42HABB0000009988776601</cb:destinationIban>
+         <cb:amount>999999.00</cb:amount>
+         <cb:currency>PKR</cb:currency>
+         <cb:referenceNote>Intentional Overdraft</cb:referenceNote>
+      </cb:ExecuteTransferRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="4165082d-96ac-455b-bb4e-942cb575b7d4"/><con:assertion type="Not SOAP Fault Assertion" id="365e87b0-8101-4ed2-ad8b-478abc30be47" name="SOAP Fault"/><con:assertion type="XPath Match" id="0269fae8-948b-4c05-8d7c-c5c3bdd70ec7" name="XPath Match"><con:configuration><path>declare namespace cb='http://mmohibali.dev/soa/corebanking/v1';
+//cb:errorCode</path><content>ERR_INSUFFICIENT_FUNDS</content><allowWildcards>false</allowWildcards><ignoreNamspaceDifferences>false</ignoreNamspaceDifferences><ignoreComments>false</ignoreComments></con:configuration></con:assertion><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:properties/></con:testSuite><con:mockService id="9e3ccf98-dbf5-41d1-874d-69b7379dd2b8" port="8088" path="/mockCoreBankingPortSoap11" host="DESKTOP-K00CTV4" name="CoreBankingPortSoap11 MockService"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.mock.WsdlMockService@require-soap-action">false</con:setting></con:settings><con:properties/><con:mockOperation name="ExecuteTransfer" id="b283369c-76b0-4573-980f-8fb160101b93" interface="CoreBankingPortSoap11" operation="ExecuteTransfer"><con:settings/><con:defaultResponse>Response 1</con:defaultResponse><con:dispatchStyle>SEQUENCE</con:dispatchStyle><con:response name="Response 1" id="c4d9a074-9f83-4aa9-9ad0-742b8e750a23" httpResponseStatus="200" encoding="UTF-8"><con:settings/><con:responseContent><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:v1="http://mmohibali.dev/soa/corebanking/v1">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <v1:ExecuteTransferResponse>
+         <v1:transactionId>?</v1:transactionId>
+         <v1:status>?</v1:status>
+         <v1:sourceNewBalance>?</v1:sourceNewBalance>
+         <v1:currency>?</v1:currency>
+         <v1:processedAt>?</v1:processedAt>
+      </v1:ExecuteTransferResponse>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:responseContent><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://mmohibali.dev/soa/corebanking/v1/CoreBankingPort/ExecuteTransferResponse"/></con:response><con:dispatchConfig/></con:mockOperation><con:mockOperation name="GetAccountStatement" id="d3d65891-0660-4926-8ae4-0a8cd7098858" interface="CoreBankingPortSoap11" operation="GetAccountStatement"><con:settings/><con:defaultResponse>Response 1</con:defaultResponse><con:dispatchStyle>SEQUENCE</con:dispatchStyle><con:response name="Response 1" id="b37abb9c-9ae0-4256-ad48-9534d8989401" httpResponseStatus="200" encoding="UTF-8"><con:settings/><con:responseContent><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:v1="http://mmohibali.dev/soa/corebanking/v1">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <v1:GetAccountStatementResponse>
+         <v1:iban>?</v1:iban>
+         <v1:accountHolderName>?</v1:accountHolderName>
+         <v1:currency>?</v1:currency>
+         <v1:currentBalance>?</v1:currentBalance>
+         <v1:accountStatus>?</v1:accountStatus>
+         <!--Zero or more repetitions:-->
+         <v1:transactions>
+            <v1:transactionId>?</v1:transactionId>
+            <v1:timestamp>?</v1:timestamp>
+            <v1:direction>?</v1:direction>
+            <v1:counterpartyIban>?</v1:counterpartyIban>
+            <v1:amount>?</v1:amount>
+            <!--Optional:-->
+            <v1:referenceNote>?</v1:referenceNote>
+         </v1:transactions>
+      </v1:GetAccountStatementResponse>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:responseContent><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://mmohibali.dev/soa/corebanking/v1/CoreBankingPort/GetAccountStatementResponse"/></con:response><con:dispatchConfig/></con:mockOperation></con:mockService><con:properties/><con:wssContainer/><con:oAuth2ProfileContainer/><con:oAuth1ProfileContainer/></con:soapui-project>
