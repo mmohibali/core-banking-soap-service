@@ -1,0 +1,15 @@
+# Maven build output (never commit generated JARs or generated JAXB classes)
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
