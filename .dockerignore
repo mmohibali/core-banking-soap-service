@@ -1,0 +1,6 @@
+target/
+soapui/
+.git/
+.gitignore
+.vscode/
+*.md
