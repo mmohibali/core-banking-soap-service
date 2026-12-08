@@ -2,7 +2,7 @@
 
 A Contract-First Enterprise SOAP 1.1 Web Service built with **Java 17**, **Spring Boot Web Services (Spring-WS)**, **XSD/WSDL**, **XXE-hardened XSLT 1.0**, and a full **SoapUI Test Suite & MockService**.
 
-Designed to mirror legacy core-banking ledger backends in Service-Oriented Architecture (SOA) environments—and built to serve as the downstream SOAP target for an **IBM App Connect Enterprise (ACE) v12** REST-to-SOAP Payment Gateway Mediator.
+Designed to mirror legacy core-banking ledger backends in Service-Oriented Architecture (SOA) environments—and built to serve as the downstream SOAP target for an **IBM App Connect Enterprise (ACE) v11** REST-to-SOAP Payment Gateway Mediator.
 
 ---
 
@@ -76,3 +76,13 @@ http://localhost:8081/ws/core-banking.wsdl
 
 ### XSLT 1.0 HTML Statement Output
 ![XSLT Account Statement](docs/xslt-statement-report.png)
+
+---
+
+## End-to-End IBM SOA Portfolio Suite
+
+| Layer | Repository | Role |
+| :--- | :--- | :--- |
+| **1. Synchronous Mediation** | [`ace-fintech-payment-mediator`](https://github.com/mmohibali/ace-fintech-payment-mediator) | REST-to-SOAP gateway in IBM ACE v11 with IBAN masking, SOAP Fault translation, and async MQ audit logging |
+| **2. Event-Driven Backbone** | [`ace-mq-pubsub-router`](https://github.com/mmohibali/ace-mq-pubsub-router) | Content-based ESQL Pub/Sub router consuming `AUDIT.TRANSFERS.Q`, fanning out via MQ wildcards, with `BOTHRESH(3)` DLQ recovery |
+| **3. Legacy Core Backend** | [`core-banking-soap-service`](https://github.com/mmohibali/core-banking-soap-service) | Contract-first SOAP 1.1 / XSD / WSDL Core Banking ledger in Java 17 (Spring-WS) with XXE-hardened XSLT & SoapUI suite |
